@@ -15,6 +15,10 @@ final class RegistrationDashboardModel: ObservableObject {
   private let store: (any RegistrationStore)?
   private let checker = RegistrationChecker()
 
+  var resolvedInput: String? {
+    try? RegistrationDomainResolver.bundled.get().registrableDomain(for: input)
+  }
+
   init() {
     do {
       store = try FileSnapshotStore(createIfNeeded: true)
@@ -45,10 +49,10 @@ final class RegistrationDashboardModel: ObservableObject {
   func add() async -> Bool {
     guard let store, storageError == nil else { return false }
     do {
-      let hostname = try RegistrationInput.parse(input)
+      let hostname = try RegistrationDomainResolver.bundled.get().registrableDomain(for: input)
       let current = try store.registeredDomains()
       guard !current.contains(where: { $0.hostname == hostname }) else {
-        throw RegistrationLookupError.message("这个注册域名已经在列表中。")
+        throw RegistrationLookupError.message("注册主域名 \(hostname) 已经在列表中，无需重复添加子域名。")
       }
       try store.replaceRegisteredDomains(
         current + [RegisteredDomain(hostname: hostname, addedAt: .now)])

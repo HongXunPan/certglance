@@ -24,6 +24,26 @@ enum RegistrationVisualPreview {
     let entry = RegistrationEntry(date: date, domains: domains, snapshots: snapshots, error: nil)
     for scheme in [ColorScheme.light, .dark] {
       let suffix = scheme == .light ? "浅色" : "深色"
+      let input = "https://api.example.co.uk:8443/path"
+      let resolved = try RegistrationDomainResolver.bundled.get().registrableDomain(for: input)
+      let form = VStack(alignment: .leading, spacing: 16) {
+        Text("添加注册域名").font(.title2.bold())
+        RegistrationInputFields(
+          input: .constant(input), resolvedDomain: resolved, error: nil, submit: {})
+      }
+      .padding(24).frame(width: 440)
+      .background(Color(nsColor: .windowBackgroundColor))
+      .environment(\.colorScheme, scheme)
+      try CertGlanceVisualQA.save(form, name: "注册主域识别-\(suffix)", output: output)
+      let invalidInput = "https://api.example.invalid/path"
+      let invalidForm = RegistrationInputFields(
+        input: .constant(invalidInput), resolvedDomain: nil,
+        error: "无法可靠识别注册主域名，请核对域名或更新 App；原输入已保留。", submit: {}
+      )
+      .padding(24).frame(width: 440)
+      .background(Color(nsColor: .windowBackgroundColor))
+      .environment(\.colorScheme, scheme)
+      try CertGlanceVisualQA.save(invalidForm, name: "注册主域识别失败-\(suffix)", output: output)
       let failed = RegistrationSnapshot(
         hostname: domains[1].id, checkedAt: date,
         dates: RegistrationDates(registry: date.addingTimeInterval(-86_400)),

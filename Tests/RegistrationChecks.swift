@@ -30,6 +30,7 @@ struct RegistrationChecks {
       return
     }
     guard CommandLine.arguments.count == 2 else { fatalError("请传入本仓受管临时目录") }
+    try RegistrationInputChecks.run()
     try parsingChecks()
     try await RegistrationLookupChecks.run()
     try storeChecks(parent: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -101,9 +102,17 @@ struct RegistrationChecks {
     let root = parent.appendingPathComponent("registration-check-20261102-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
     let store = try FileSnapshotStore(directoryURL: root, createIfNeeded: true)
+    let rulesFile = root.appendingPathComponent("damaged-suffix-rules.dat")
+    for damaged in ["com\nco.uk", "com\nfoo/bar", String(repeating: "com\n", count: 65_537)] {
+      try Data(damaged.utf8).write(to: rulesFile)
+      expect((try? RegistrationDomainResolver.load(from: rulesFile)) == nil, "不完整、损坏或过大资源必须报错")
+    }
     expect(try store.registeredDomains().isEmpty, "旧数据不需要迁移")
     let now = Date(timeIntervalSince1970: 1_000_000)
     let domain = RegisteredDomain(hostname: "example.com", addedAt: now)
+    let legacySubdomain = RegisteredDomain(hostname: "sub.example.com", addedAt: now)
+    try store.replaceRegisteredDomains([legacySubdomain])
+    expect(try store.registeredDomains() == [legacySubdomain], "历史子域名不自动改写或视作损坏")
     try store.replaceRegisteredDomains([domain])
     let dates = RegistrationDates(registrar: now.addingTimeInterval(86_400))
     let good = RegistrationSnapshot(
