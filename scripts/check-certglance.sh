@@ -16,6 +16,9 @@ plutil -lint SSLWidget.xcodeproj/project.pbxproj \
 printf '[开始] Swift 格式\n'
 xcrun swift format lint --recursive --strict App Widget Shared Tests Upgrader scripts
 
+printf '[开始] 候选打包通道门禁\n'
+bash scripts/check-package-routing.sh
+
 swift_cache=(
   -module-cache-path "${temp}/SwiftModuleCache"
   -Xcc "-fmodules-cache-path=${temp}/ClangModuleCache"

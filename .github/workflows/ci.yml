@@ -28,6 +28,8 @@ jobs:
         run: |
           bash -n scripts/check-certglance.sh scripts/check-widget-sharing-poc.sh \
             scripts/package-certglance.sh scripts/build-upgrader.sh \
+            scripts/package-certglance-feature.sh scripts/package-certglance-common.sh \
+            scripts/check-package-routing.sh scripts/check-registration.sh \
             scripts/package-widget-sharing-poc.sh \
             scripts/render-visual-previews.sh
           bash scripts/check-certglance.sh

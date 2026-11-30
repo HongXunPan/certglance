@@ -1,4 +1,4 @@
-name: CertGlance 正式候选打包
+name: CertGlance 候选打包
 
 on:
   workflow_dispatch:
@@ -21,33 +21,42 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 限定正式候选分支
+      - name: 选择正式或特性打包入口
+        id: channel
         run: |
-          if [[ "$GITHUB_REF" != 'refs/heads/main' ]]; then
-            echo '只允许从 main 分支打包正式候选。' >&2
+          if [[ "$GITHUB_REF" == 'refs/heads/main' ]]; then
+            echo 'script=scripts/package-certglance.sh' >> "$GITHUB_OUTPUT"
+            echo "artifact_name=certglance-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/* ]]; then
+            echo 'script=scripts/package-certglance-feature.sh' >> "$GITHUB_OUTPUT"
+            echo "artifact_name=certglance-feature-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+          else
+            echo '候选只允许从分支打包。' >&2
             exit 1
           fi
 
       - name: 静态与定点检查
         run: |
           bash -n scripts/check-certglance.sh scripts/package-certglance.sh \
-            scripts/build-upgrader.sh
+            scripts/package-certglance-feature.sh scripts/package-certglance-common.sh \
+            scripts/check-package-routing.sh scripts/check-registration.sh scripts/build-upgrader.sh
           bash scripts/check-certglance.sh
 
       - name: 使用项目专用证书打包
         env:
+          CERTGLANCE_PACKAGE_SCRIPT: ${{ steps.channel.outputs.script }}
           SSL_WIDGET_SIGNING_P12_BASE64: ${{ secrets.SSL_WIDGET_SIGNING_P12_BASE64 }}
           SSL_WIDGET_SIGNING_P12_PASSWORD: ${{ secrets.SSL_WIDGET_SIGNING_P12_PASSWORD }}
           SSL_WIDGET_SIGNING_CERT_SHA1: ${{ vars.SSL_WIDGET_SIGNING_CERT_SHA1 }}
-        run: bash scripts/package-certglance.sh
+        run: bash "${CERTGLANCE_PACKAGE_SCRIPT}"
 
       - name: 上传候选 DMG 与静态核验结果
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # 版本 7 系列
         with:
-          name: certglance-${{ github.run_number }}
+          name: ${{ steps.channel.outputs.artifact_name }}
           path: |
-            dist/CertGlance.dmg
-            dist/certglance-verification.txt
+            dist/*.dmg
+            dist/*verification.txt
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
