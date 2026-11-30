@@ -9,6 +9,7 @@ case "$work" in
 esac
 mkdir -p "$work/module-cache" "$work/clang-cache" "$work/swift-tmp" "$work/output"
 cd "$root"
+cp Shared/Resources/registration-public-suffixes.dat "$work/registration-public-suffixes.dat"
 
 TMPDIR="$work/swift-tmp" xcrun swiftc -swift-version 6 -parse-as-library \
   -module-cache-path "$work/module-cache" \
@@ -17,7 +18,8 @@ TMPDIR="$work/swift-tmp" xcrun swiftc -swift-version 6 -parse-as-library \
   Shared/SeverityStyle.swift Shared/CertificateValidityGauge.swift \
   App/DashboardComponents.swift App/EndpointCards.swift App/ExpiryGroupCard.swift \
   Shared/SharedStore.swift Shared/ReminderPreferences.swift \
-  Shared/RegistrationModels.swift Shared/RegistrationStore.swift App/RegistrationDomainRow.swift \
+  Shared/RegistrationModels.swift Shared/RegistrationStore.swift Shared/RegistrationDomainResolver.swift \
+  App/RegistrationDomainRow.swift App/RegistrationInputFields.swift \
   Widget/RegistrationExpiryWidget.swift Tests/RegistrationVisualPreview.swift \
   Widget/WidgetDisplayModel.swift Widget/WidgetSupportingViews.swift \
   Widget/WidgetRiskRow.swift \

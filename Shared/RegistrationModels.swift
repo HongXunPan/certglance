@@ -16,10 +16,10 @@ enum RegistrationInput {
     guard !trimmed.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
       throw RegistrationLookupError.message("注册域名不能包含控制字符。")
     }
-    // URLComponents.host 会把 Punycode 展开成 Unicode；URL.host 保留可查询的 A-label。
+    // URLComponents.host 会展开 Punycode，URL.host() 会百分号编码 Unicode；URL.host 保留 A-label。
     let components = URLComponents(string: trimmed.contains("://") ? trimmed : "https://\(trimmed)")
     guard let components, ["http", "https"].contains(components.scheme?.lowercased() ?? ""),
-      components.user == nil, components.password == nil, let asciiHost = components.url?.host()
+      components.user == nil, components.password == nil, let asciiHost = components.url?.host
     else { throw RegistrationLookupError.message("请输入完整注册域名或 HTTP(S) 网址。") }
     let host = try DomainInput.normalize(asciiHost)
     guard let last = host.split(separator: ".").last,

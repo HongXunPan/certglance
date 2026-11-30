@@ -41,7 +41,7 @@ struct RegistrationManagementView: View {
           if model.domains.isEmpty {
             ContentUnavailableView(
               "还没有注册域名", systemImage: "globe",
-              description: Text("点击工具栏“＋”添加 example.com 这类完整注册域名。"))
+              description: Text("点击工具栏“＋”输入域名或网址，将自动识别注册主域名。"))
           } else {
             let domains = visibleDomains(at: context.date)
             if domains.isEmpty {
@@ -123,21 +123,16 @@ struct RegistrationManagementView: View {
 private struct AddRegistrationSheet: View {
   @ObservedObject var model: RegistrationDashboardModel
   @Environment(\.dismiss) private var dismiss
-  @FocusState private var focused: Bool
   @State private var saving = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("添加注册域名").font(.title2.bold())
-      TextField("完整注册域名，例如 example.com", text: $model.input)
-        .textFieldStyle(.roundedBorder)
-        .focused($focused)
-        .onSubmit(add)
-        .onChange(of: model.input) { _, _ in model.inputError = nil }
-      Text("请输入实际注册的完整域名，例如 example.co.uk；不会自动截取子域名，也不会新增 HTTPS 端点。")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      if let error = model.inputError { Text(error).foregroundStyle(.red) }
+      RegistrationInputFields(
+        input: $model.input, resolvedDomain: model.resolvedInput, error: model.inputError,
+        submit: add
+      )
+      .onChange(of: model.input) { _, _ in model.inputError = nil }
       HStack {
         Spacer()
         Button("取消", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -148,7 +143,6 @@ private struct AddRegistrationSheet: View {
     }
     .padding(24)
     .frame(width: 440)
-    .onAppear { focused = true }
   }
 
   private func add() {

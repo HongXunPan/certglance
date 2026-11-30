@@ -8,7 +8,10 @@ enum RegistrationLookupChecks {
     """
 
   static func run() async throws {
-    let domain = RegisteredDomain(hostname: "example.com", addedAt: .now)
+    let hostname = try RegistrationDomainResolver.bundled.get().registrableDomain(
+      for: "https://api.example.com:8443/path")
+    let domain = RegisteredDomain(hostname: hostname, addedAt: .now)
+    precondition(domain.id == "example.com", "子域输入必须先转换注册身份，再进入查询与快照流程")
     let failedDirectory = FakeRegistrationHTTP(replies: [directoryURL: .status(503)])
     let directoryChecker = RegistrationChecker(
       http: failedDirectory, whois: FakeRegistrationWHOIS())
